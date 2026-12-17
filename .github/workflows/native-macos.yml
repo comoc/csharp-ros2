@@ -1,0 +1,52 @@
+name: native-macos
+
+# Builds the universal macOS native libraries, checks them with a DDS talker/listener run,
+# and uploads them as an artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - native/**
+      - scripts/build-native-macos.sh
+      - .github/workflows/native-macos.yml
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build native libraries
+        run: bash scripts/build-native-macos.sh
+
+      - name: Inspect
+        run: |
+          cd native/build-macos/out
+          for f in *.dylib; do lipo -info "$f"; otool -L "$f"; done
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: DDS talker/listener smoke test
+        run: |
+          dotnet build examples/Talker -c Release
+          dotnet build examples/Listener -c Release
+          for e in Talker Listener; do cp native/build-macos/out/*.dylib examples/$e/bin/Release/net8.0/; done
+          dotnet examples/Listener/bin/Release/net8.0/Listener.dll dds 42 > listener.log 2>&1 &
+          LISTENER=$!
+          sleep 2
+          dotnet examples/Talker/bin/Release/net8.0/Talker.dll dds 42 > talker.log 2>&1 &
+          TALKER=$!
+          sleep 10
+          kill $TALKER $LISTENER || true
+          cat talker.log listener.log
+          grep -q "I heard" listener.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: csharp-ros2-native-macos-universal
+          path: native/build-macos/out/*.dylib
