@@ -1,5 +1,15 @@
 # CSharpROS2
 
+[![Apple CI](https://img.shields.io/github/actions/workflow/status/comoc/csharp-ros2/native-macos.yml?branch=main&label=Apple)](https://github.com/comoc/csharp-ros2/actions/workflows/native-macos.yml)
+[![Linux CI](https://img.shields.io/github/actions/workflow/status/comoc/csharp-ros2/ci-linux.yml?branch=main&label=Linux)](https://github.com/comoc/csharp-ros2/actions/workflows/ci-linux.yml)
+[![Windows CI](https://img.shields.io/github/actions/workflow/status/comoc/csharp-ros2/ci-windows.yml?branch=main&label=Windows)](https://github.com/comoc/csharp-ros2/actions/workflows/ci-windows.yml)
+[![Android CI](https://img.shields.io/github/actions/workflow/status/comoc/csharp-ros2/ci-android.yml?branch=main&label=Android)](https://github.com/comoc/csharp-ros2/actions/workflows/ci-android.yml)
+[![Latest release](https://img.shields.io/github/v/release/comoc/csharp-ros2?label=release&sort=semver&include_prereleases)](https://github.com/comoc/csharp-ros2/releases)
+[![ROS 2](https://img.shields.io/badge/ROS%202-Humble%20%7C%20Jazzy%20%7C%20Kilted%20%7C%20Lyrical%20%7C%20Rolling-22314E.svg)](https://docs.ros.org)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![.NET](https://img.shields.io/badge/.NET-Standard%202.1%20%7C%20Unity%202021.3%2B-512BD4.svg?logo=dotnet)](https://learn.microsoft.com/dotnet/standard/net-standard)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-blue.svg)](#build)
+
 A ROS 2 client library for C# (.NET Standard 2.1), usable from Unity and WPF.
 It is a port of [swift-ros2](https://github.com/swift-ros2/swift-ros2): it talks to ROS 2 nodes
 directly over Zenoh (rmw_zenoh) or DDS (rmw_cyclonedds_cpp / rmw_fastrtps_cpp), with no ROS 2
@@ -82,6 +92,10 @@ Other platforms:
 | macOS arm64 + x86_64 (11.0+) | `scripts/build-native-macos.sh` (on a Mac; CI: `.github/workflows/native-macos.yml`) | `native/build-macos/out/libcsros2_{zenoh,dds}.dylib` | Zenoh, DDS (CycloneDDS linked in) |
 
 iOS is not built yet.
+
+CI: Windows and Linux build the native libraries and run the test suites; Apple builds the macOS
+libraries and runs a DDS publish/subscribe check; Android builds and inspects the libraries (it does
+not run them on a device).
 
 ## Unity
 
