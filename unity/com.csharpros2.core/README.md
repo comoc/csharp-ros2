@@ -30,3 +30,9 @@ transport down when play mode ends, scripts reload or the application quits. A c
 `Ros2Context.CreateAsync` directly must be disposed by you before then, or the Editor can crash.
 
 The *Talker / Listener* sample (Package Manager → Samples) shows a publisher and a subscriber.
+
+## Acknowledgments
+
+CSharpROS2 is a C# port of [swift-ros2](https://github.com/swift-ros2/swift-ros2), and it would not
+exist without that project. Its design, wire-format handling, native bridges and tests were the
+foundation of this work. Many thanks to the swift-ros2 authors and contributors.
