@@ -1,6 +1,6 @@
 {
   "name": "com.csharpros2.core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "displayName": "CSharpROS2",
   "description": "ROS 2 client library (port of swift-ros2) for Unity: topics, services, actions and parameters over Zenoh or DDS, without a ROS 2 install.",
   "unity": "2021.3",
