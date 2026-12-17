@@ -1,6 +1,7 @@
 name: native-macos
 
-# Builds the universal macOS native libraries, checks them with a DDS talker/listener run,
+# Builds the universal macOS native libraries, checks them with a DDS publish/subscribe run
+# (in one process and between two processes),
 # and uploads them as an artifact.
 on:
   workflow_dispatch:
@@ -31,20 +32,52 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: DDS talker/listener smoke test
+      - name: DDS smoke test
         run: |
-          dotnet build examples/Talker -c Release
-          dotnet build examples/Listener -c Release
-          for e in Talker Listener; do cp native/build-macos/out/*.dylib examples/$e/bin/Release/net8.0/; done
-          dotnet examples/Listener/bin/Release/net8.0/Listener.dll dds 42 > listener.log 2>&1 &
-          LISTENER=$!
-          sleep 2
-          dotnet examples/Talker/bin/Release/net8.0/Talker.dll dds 42 > talker.log 2>&1 &
-          TALKER=$!
-          sleep 10
-          kill $TALKER $LISTENER || true
-          cat talker.log listener.log
-          grep -q "I heard" listener.log
+          mkdir -p "$RUNNER_TEMP/smoke"
+          cd "$RUNNER_TEMP/smoke"
+          cat > smoke.csproj <<'XML'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Exe</OutputType>
+              <TargetFramework>net8.0</TargetFramework>
+              <ImplicitUsings>enable</ImplicitUsings>
+            </PropertyGroup>
+            <ItemGroup>
+              <ProjectReference Include="$(GITHUB_WORKSPACE)/src/CSharpROS2/CSharpROS2.csproj" />
+              <ProjectReference Include="$(GITHUB_WORKSPACE)/src/CSharpROS2.CommonInterfaces/CSharpROS2.CommonInterfaces.csproj" />
+              <None Include="$(GITHUB_WORKSPACE)/native/build-macos/out/*.dylib" CopyToOutputDirectory="PreserveNewest" />
+            </ItemGroup>
+          </Project>
+          XML
+          cat > Program.cs <<'CS'
+          using CSharpROS2;
+          using CSharpROS2.Transport;
+          using StringMsg = ExampleInterfaces.Msg.String;
+
+          // smoke loop|pub|sub : DDS domain 42 on lo0. loop = publisher and subscriber in one process.
+          var mode = args[0];
+          var ctx = await Ros2Context.CreateAsync(new TransportConfig(TransportType.Dds, 42, ddsNetworkInterface: "lo0"));
+          var node = await ctx.CreateNodeAsync("smoke_" + mode);
+          var got = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+          if (mode != "pub")
+              await node.CreateSubscriptionAsync<StringMsg>("smoke", QosProfile.Default, handler: m => got.TrySetResult(m.Data));
+          var pub = mode != "sub" ? await node.CreatePublisherAsync<StringMsg>("smoke", QosProfile.Default) : null;
+          for (var i = 0; i < 150 && !(mode != "pub" && got.Task.IsCompleted); i++)
+          {
+              pub?.Publish(new StringMsg { Data = $"{mode} {i}" });
+              await Task.Delay(100);
+          }
+          await ctx.ShutdownAsync();
+          if (mode == "pub") return 0;
+          Console.WriteLine(got.Task.IsCompleted ? $"{mode}: received '{got.Task.Result}'" : $"{mode}: nothing received");
+          return got.Task.IsCompleted ? 0 : 1;
+          CS
+          dotnet build -c Release -o out
+          dotnet out/smoke.dll loop
+          dotnet out/smoke.dll sub & SUB=$!
+          dotnet out/smoke.dll pub
+          wait $SUB
 
       - uses: actions/upload-artifact@v4
         with:
