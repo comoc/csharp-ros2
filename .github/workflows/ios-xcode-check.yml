@@ -1,0 +1,53 @@
+name: ios-xcode-check
+
+# Manual check: builds an iOS Xcode project exported from Unity (a *.tar.gz asset of a draft
+# release) with xcodebuild, without code signing, so the CSharpROS2 iOS plugins must really link.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Tag of the draft release that holds the Xcode project archive (*.tar.gz)
+        required: true
+
+permissions:
+  contents: write # draft releases are visible only with write access
+
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Download the Xcode project
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          gh release download "$RELEASE" --repo "$GITHUB_REPOSITORY" --pattern '*.tar.gz' --dir .
+          mkdir proj && tar -xzf ./*.tar.gz -C proj
+          # The archive was made on Windows: restore the execute bits IL2CPP and the scripts need.
+          chmod -R +x proj/Il2CppOutputProject/IL2CPP/build
+          find proj -name '*.sh' -exec chmod +x {} +
+
+      - name: xcodebuild
+        run: |
+          cd proj
+          xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
+            -sdk iphoneos -destination generic/platform=iOS -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E 'error:|warning: .*csros2|BUILD (SUCCEEDED|FAILED)'
+
+      - name: Check the plugins are in the app
+        run: |
+          fw=$(find "$RUNNER_TEMP/dd" -path '*Release-iphoneos*' -name UnityFramework -type f | head -1)
+          echo "$fw"
+          echo "zenoh_ symbols: $(nm -gU "$fw" | grep -c ' T _zenoh_')"
+          echo "dds_bridge_ symbols: $(nm -gU "$fw" | grep -c ' T _dds_bridge_')"
+          test "$(nm -gU "$fw" | grep -c ' T _zenoh_open_session$')" = 1
+          test "$(nm -gU "$fw" | grep -c ' T _dds_bridge_')" -gt 0
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log
