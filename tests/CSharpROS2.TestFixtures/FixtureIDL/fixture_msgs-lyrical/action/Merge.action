@@ -1,0 +1,11 @@
+int32 order
+string behavior
+---
+uint16 NONE=0
+uint16 GOAL_REJECTED=1
+uint16 TIMEOUT=9003
+uint16 error_code
+string error_msg
+---
+float32 progress
+float32 tracking_error

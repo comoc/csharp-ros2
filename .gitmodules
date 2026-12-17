@@ -1,0 +1,8 @@
+[submodule "native/vendor/zenoh-pico"]
+	path = native/vendor/zenoh-pico
+	url = https://github.com/swift-ros2/zenoh-pico.git
+	branch = swift-ros2-main-1.10
+[submodule "native/vendor/cyclonedds"]
+	path = native/vendor/cyclonedds
+	url = https://github.com/swift-ros2/cyclonedds.git
+	branch = swift-ros2-main

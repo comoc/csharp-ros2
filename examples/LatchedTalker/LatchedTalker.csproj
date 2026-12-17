@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CSharpROS2\CSharpROS2.csproj" />
+    <ProjectReference Include="..\..\src\CSharpROS2.CommonInterfaces\CSharpROS2.CommonInterfaces.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Common\ExampleTransport.cs" Link="ExampleTransport.cs" />
+    <None Include="..\..\native\build\Release\csros2_zenoh.dll" Condition="Exists('..\..\native\build\Release\csros2_zenoh.dll')" Link="csros2_zenoh.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\native\build-dds\Release\csros2_dds.dll" Condition="Exists('..\..\native\build-dds\Release\csros2_dds.dll')" Link="csros2_dds.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\native\build-cyclonedds\install\bin\ddsc.dll" Condition="Exists('..\..\native\build-cyclonedds\install\bin\ddsc.dll')" Link="ddsc.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\native\build-rcl\Release\csros2_rcl.dll" Condition="Exists('..\..\native\build-rcl\Release\csros2_rcl.dll')" Link="csros2_rcl.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

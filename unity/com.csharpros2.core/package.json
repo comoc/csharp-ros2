@@ -1,0 +1,16 @@
+{
+  "name": "com.csharpros2.core",
+  "version": "0.1.0",
+  "displayName": "CSharpROS2",
+  "description": "ROS 2 client library (port of swift-ros2) for Unity: topics, services, actions and parameters over Zenoh or DDS, without a ROS 2 install.",
+  "unity": "2021.3",
+  "license": "Apache-2.0",
+  "keywords": ["ros", "ros2", "robotics", "zenoh", "dds"],
+  "samples": [
+    {
+      "displayName": "Talker / Listener",
+      "description": "Publishes and subscribes example_interfaces/msg/String on /chatter.",
+      "path": "Samples~/TalkerListener"
+    }
+  ]
+}

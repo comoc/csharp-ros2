@@ -1,0 +1,221 @@
+// Port of swift-ros2 Sources/SwiftROS2Transport/Internal/ZenohServiceNaming.swift
+// How wire Zenoh services are named, owned and answered the way rmw_zenoh_cpp expects.
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using CSharpROS2.Messages;
+using CSharpROS2.Wire;
+
+namespace CSharpROS2.Transport.Internal
+{
+    /// <summary>The ROS 2 node an entity belongs to, as rmw_zenoh_cpp writes it into the entity's token.</summary>
+    internal sealed class ZenohNodeIdentity : IEquatable<ZenohNodeIdentity>
+    {
+        /// <summary>Fully qualified namespace, <c>/</c> for the root namespace.</summary>
+        public string Namespace { get; }
+        public string Name { get; }
+
+        /// <summary>The node id: every token with the same session and node id belongs to one node.</summary>
+        public string Id { get; }
+
+        public ZenohNodeIdentity(string @namespace, string name, string id)
+        {
+            Namespace = @namespace;
+            Name = name;
+            Id = id;
+        }
+
+        /// <summary>Normalize a node namespace to rmw's form: a leading <c>/</c> and no trailing <c>/</c>.</summary>
+        public static string NormalizedNamespace(string? @namespace) =>
+            "/" + string.Join("/", (@namespace ?? "").Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries));
+
+        public bool Equals(ZenohNodeIdentity? o) => o != null && Namespace == o.Namespace && Name == o.Name && Id == o.Id;
+        public override bool Equals(object? obj) => Equals(obj as ZenohNodeIdentity);
+        public override int GetHashCode() => Namespace.GetHashCode() ^ Name.GetHashCode() ^ Id.GetHashCode();
+    }
+
+    /// <summary>A node this session announces: its identity, its <c>NN</c> token and its registration count.</summary>
+    internal sealed class ZenohNodeEntry
+    {
+        public ZenohNodeIdentity Identity { get; }
+        public IZenohLivelinessTokenHandle? Token { get; set; }
+        public int Registrations { get; set; }
+
+        public ZenohNodeEntry(ZenohNodeIdentity identity) => Identity = identity;
+    }
+
+    /// <summary>The DDS type name and type hash a service (or one service of an action) is keyed and announced with.</summary>
+    internal sealed class ZenohServiceNaming : IEquatable<ZenohServiceNaming>
+    {
+        public string DdsTypeName { get; }
+        public string? TypeHash { get; }
+
+        /// <summary>The request-typed form swift-ros2 used before it carried service type hashes.</summary>
+        public bool IsLegacy { get; }
+
+        public ZenohServiceNaming(string ddsTypeName, string? typeHash, bool isLegacy)
+        {
+            DdsTypeName = ddsTypeName;
+            TypeHash = typeHash;
+            IsLegacy = isLegacy;
+        }
+
+        /// <summary>
+        /// rmw_zenoh_cpp names a service by its service type and service type hash. A type without a
+        /// service hash but with a request hash keeps the request-typed form on distributions with type
+        /// hashes. With no hash at all, and on Humble, the service form is used.
+        /// </summary>
+        public static ZenohServiceNaming Resolve(Ros2Distro distro, string serviceDDSTypeName, string? serviceTypeHash,
+            string requestDDSTypeName, string? requestTypeHash)
+        {
+            if (!distro.SupportsTypeHash())
+                return new ZenohServiceNaming(serviceDDSTypeName, null, false);
+            if (serviceTypeHash == null && requestTypeHash != null)
+                return new ZenohServiceNaming(requestDDSTypeName, requestTypeHash, true);
+            return new ZenohServiceNaming(serviceDDSTypeName, serviceTypeHash, false);
+        }
+
+        public bool Equals(ZenohServiceNaming? o) =>
+            o != null && DdsTypeName == o.DdsTypeName && TypeHash == o.TypeHash && IsLegacy == o.IsLegacy;
+        public override bool Equals(object? obj) => Equals(obj as ZenohServiceNaming);
+        public override int GetHashCode() => DdsTypeName.GetHashCode();
+    }
+
+    /// <summary>
+    /// Reports, once per type, that a service or action type has no service type hash and uses the
+    /// request-typed Zenoh key, which rmw_zenoh_cpp does not answer.
+    /// </summary>
+    internal sealed class ZenohServiceHashFallbackLog
+    {
+        public static readonly ZenohServiceHashFallbackLog Shared = new ZenohServiceHashFallbackLog();
+
+        private readonly object _lock = new object();
+        private readonly HashSet<string> _reported = new HashSet<string>();
+
+        /// <summary>Returns whether this call logged (the first report for <paramref name="typeName"/>).</summary>
+        public bool ReportOnce(string typeName)
+        {
+            lock (_lock)
+            {
+                if (!_reported.Add(typeName)) return false;
+            }
+            var message = $"{typeName} has no service type hash (generated by an older swift-ros2-gen): "
+                + "using the request-typed Zenoh key, which only swift-ros2 peers answer. "
+                + "Regenerate the type to reach rmw_zenoh_cpp.";
+            Trace.TraceWarning("csharp-ros2: " + message);
+            return true;
+        }
+    }
+
+    /// <summary>The attachments of rmw_zenoh_cpp service requests and replies.</summary>
+    internal static class ZenohServiceAttachment
+    {
+        /// <summary>
+        /// The attachment of a reply to a query carrying <paramref name="requestAttachment"/>: the request's
+        /// sequence number and GID with the reply's own timestamp. Null without an rmw_zenoh attachment.
+        /// </summary>
+        public static byte[]? Reply(byte[]? requestAttachment, ZenohWireCodec codec, long? tsNsec = null)
+        {
+            if (requestAttachment == null) return null;
+            var request = ZenohAttachmentFields.Parse(requestAttachment);
+            if (request == null) return null;
+            return codec.BuildAttachment(request.Seq, tsNsec ?? NowNsec(), request.Gid);
+        }
+
+        private static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        public static long NowNsec() => (DateTime.UtcNow - Epoch).Ticks * 100;
+    }
+
+    /// <summary>Liveliness queries that find the service servers rmw_zenoh_cpp announces.</summary>
+    internal static class ZenohServiceDiscovery
+    {
+        /// <summary>
+        /// Whether at least one <c>SS</c> token matches <paramref name="queryKeyExpr"/> right now. False when
+        /// the query fails or <paramref name="timeoutMs"/> passes without a reply.
+        /// </summary>
+        public static Task<bool> AnyServerAsync(IZenohClient client, string queryKeyExpr, uint timeoutMs)
+        {
+            var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            try
+            {
+                client.LivelinessGet(queryKeyExpr, timeoutMs,
+                    reply =>
+                    {
+                        if (reply.IsSuccess) tcs.TrySetResult(true);
+                    },
+                    () => tcs.TrySetResult(false));
+            }
+            catch
+            {
+                tcs.TrySetResult(false);
+                return tcs.Task;
+            }
+            // zenoh-pico may finish a liveliness query later than its timeout.
+            _ = Task.Delay(TimeSpan.FromMilliseconds((double)timeoutMs + 100)).ContinueWith(_ => tcs.TrySetResult(false),
+                TaskScheduler.Default);
+            return tcs.Task;
+        }
+
+        /// <summary>
+        /// Poll every <paramref name="interval"/> until every query finds a server, or
+        /// <paramref name="timeout"/> passes. Returns whether all were found.
+        /// </summary>
+        public static async Task<bool> WaitForServersAsync(IZenohClient client, IReadOnlyList<string> queryKeyExprs,
+            TimeSpan timeout, TimeSpan? interval = null, CancellationToken cancellationToken = default)
+        {
+            var step = interval ?? TimeSpan.FromMilliseconds(100);
+            var clock = Stopwatch.StartNew();
+            var deadline = timeout;
+            var pending = queryKeyExprs.ToList();
+            while (true)
+            {
+                var stillPending = new List<string>();
+                foreach (var key in pending)
+                {
+                    // Each query waits at most 1 s, and never past the deadline.
+                    var remaining = deadline - clock.Elapsed;
+                    long queryMs = remaining >= TimeSpan.FromSeconds(1)
+                        ? 1000 : Math.Max(1, (long)remaining.TotalMilliseconds);
+                    if (!await AnyServerAsync(client, key, (uint)queryMs).ConfigureAwait(false))
+                        stillPending.Add(key);
+                }
+                pending = stillPending;
+                if (pending.Count == 0) return true;
+                if (clock.Elapsed >= deadline || cancellationToken.IsCancellationRequested) return false;
+                var rest = deadline - clock.Elapsed;
+                var sleep = step < rest ? step : rest;
+                if (sleep > TimeSpan.Zero)
+                {
+                    try
+                    {
+                        await Task.Delay(sleep, cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                    }
+                }
+                if (clock.Elapsed >= deadline) return false;
+            }
+        }
+    }
+
+    internal static class ZenohTimeSpanExtensions
+    {
+        /// <summary>
+        /// The duration as a zenoh query timeout in milliseconds: negative durations are 0, and anything
+        /// past <c>uint.MaxValue</c> milliseconds is clamped to it. Sub-millisecond parts round down.
+        /// </summary>
+        public static uint ZenohQueryTimeoutMs(this TimeSpan duration)
+        {
+            if (duration <= TimeSpan.Zero) return 0;
+            long ms = duration.Ticks / TimeSpan.TicksPerMillisecond;
+            if (ms > uint.MaxValue) return uint.MaxValue;
+            return (uint)ms;
+        }
+    }
+}

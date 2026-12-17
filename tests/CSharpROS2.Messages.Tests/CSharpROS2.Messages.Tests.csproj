@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CSharpROS2.Messages\CSharpROS2.Messages.csproj" />
+    <ProjectReference Include="..\..\src\CSharpROS2.CommonInterfaces\CSharpROS2.CommonInterfaces.csproj" />
+    <ProjectReference Include="..\CSharpROS2.TestFixtures\CSharpROS2.TestFixtures.csproj" />
+    <ProjectReference Include="..\..\tools\CSharpROS2.Gen\CSharpROS2.Gen.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- CDR bytes the Swift generator's oracle corpus wrote (swift-ros2-rosidl RosidlOracleCorpus and
+         swift-ros2-common-interfaces CommonInterfacesOracleCorpus), one directory per schema. -->
+    <None Include="OracleCorpus\**\*.cdr" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

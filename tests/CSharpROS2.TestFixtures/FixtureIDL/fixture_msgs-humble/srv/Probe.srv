@@ -1,0 +1,4 @@
+int32 target
+string legacy_mode
+---
+uint8 status

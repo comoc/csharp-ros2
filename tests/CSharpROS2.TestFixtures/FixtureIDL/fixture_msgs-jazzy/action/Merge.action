@@ -1,0 +1,7 @@
+int32 order
+---
+uint16 NONE=0
+uint16 error_code
+string error_msg
+---
+float32 progress

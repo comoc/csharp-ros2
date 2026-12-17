@@ -1,0 +1,26 @@
+<Solution>
+  <Folder Name="/examples/">
+    <Project Path="examples/ActionClient/ActionClient.csproj" />
+    <Project Path="examples/ActionServer/ActionServer.csproj" />
+    <Project Path="examples/LatchedTalker/LatchedTalker.csproj" />
+    <Project Path="examples/Listener/Listener.csproj" />
+    <Project Path="examples/ParameterDemo/ParameterDemo.csproj" />
+    <Project Path="examples/SrvClient/SrvClient.csproj" />
+    <Project Path="examples/SrvServer/SrvServer.csproj" />
+    <Project Path="examples/Talker/Talker.csproj" />
+    <Project Path="examples/WpfDemo/WpfDemo.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/CSharpROS2.CommonInterfaces/CSharpROS2.CommonInterfaces.csproj" />
+    <Project Path="src/CSharpROS2.Messages/CSharpROS2.Messages.csproj" />
+    <Project Path="src/CSharpROS2/CSharpROS2.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CSharpROS2.Messages.Tests/CSharpROS2.Messages.Tests.csproj" />
+    <Project Path="tests/CSharpROS2.TestFixtures/CSharpROS2.TestFixtures.csproj" />
+    <Project Path="tests/CSharpROS2.Tests/CSharpROS2.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/CSharpROS2.Gen/CSharpROS2.Gen.csproj" />
+  </Folder>
+</Solution>

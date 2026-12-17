@@ -1,0 +1,18 @@
+{
+    "name": "CSharpROS2.Unity",
+    "rootNamespace": "CSharpROS2.Unity",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "CSharpROS2.dll",
+        "CSharpROS2.Messages.dll",
+        "CSharpROS2.CommonInterfaces.dll"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

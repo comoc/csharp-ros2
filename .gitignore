@@ -1,0 +1,11 @@
+bin/
+obj/
+native/build*/
+.vs/
+*.user
+TestResults/
+.idl/
+# Unity package binaries (scripts/build-unity-package.ps1 fills them in)
+unity/com.csharpros2.core/Plugins/*.dll
+unity/com.csharpros2.core/Plugins/*.xml
+unity/com.csharpros2.core/Plugins/x86_64/*.dll
