@@ -7,9 +7,19 @@ ROS 2 topics, services, actions and parameters over Zenoh (rmw_zenoh) or DDS (rm
 1. Build the plugins once: `scripts/build-unity-package.ps1` (needs the native libraries under `native/`, see `docs/PORTING.md`).
 2. Unity Package Manager → *Add package from disk…* → `unity/com.csharpros2.core/package.json`.
 
-Supported now: Windows x64 (Editor, Mono and IL2CPP players), Unity 2021.3 or newer.
-Verified on 2022.3 (Editor, Mono player) and 6000.3 (Editor, IL2CPP player with managed stripping High).
-Other platforms need their native libraries added under `Plugins/`.
+Native plugins, Unity 2021.3 or newer:
+
+| Platform | Transports |
+|---|---|
+| Windows x64 (Editor, player) | Zenoh, DDS |
+| Linux x86_64 (Editor, player) | Zenoh, DDS |
+| macOS arm64 + x86_64 (Editor, player) | Zenoh, DDS |
+| Android arm64-v8a, x86_64 (API 28+) | Zenoh |
+
+Verified on Windows: 2022.3 (Editor, Mono player) and 6000.3 (Editor, IL2CPP player with managed
+stripping High). The Linux libraries were verified against ROS 2 Humble outside Unity, the macOS
+libraries with a DDS publish/subscribe run in CI outside Unity; the Android library is built but not
+yet run on a device. iOS is not built yet.
 
 ## Use
 

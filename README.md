@@ -73,10 +73,20 @@ dotnet test tests/CSharpROS2.Tests
 
 The example and test projects copy the native libraries next to their output when they exist.
 
+Other platforms:
+
+| Platform | Script | Output | Transports |
+|---|---|---|---|
+| Linux x86_64 | `scripts/build-native-linux.sh` (run on Linux, e.g. WSL Ubuntu 22.04) | `native/build-linux-x86_64/out/libcsros2_{zenoh,dds}.so` | Zenoh, DDS (CycloneDDS linked in) |
+| Android arm64-v8a, x86_64 (API 28+) | `scripts/build-native-android.ps1` (Android NDK) | `native/build-android-<abi>/out/libcsros2_zenoh.so` | Zenoh (no DDS on Android, as in swift-ros2) |
+| macOS arm64 + x86_64 (11.0+) | `scripts/build-native-macos.sh` (on a Mac; CI: `.github/workflows/native-macos.yml`) | `native/build-macos/out/libcsros2_{zenoh,dds}.dylib` | Zenoh, DDS (CycloneDDS linked in) |
+
+iOS is not built yet.
+
 ## Unity
 
-`unity/com.csharpros2.core` is a Unity package (Unity 2021.3+; Editor, Mono and IL2CPP players on
-Windows x64). Fill its plugins with `scripts/build-unity-package.ps1`, then add it from disk in the
+`unity/com.csharpros2.core` is a Unity package (Unity 2021.3+; Windows x64, Linux x86_64, macOS
+and Android arm64-v8a / x86_64 native plugins). Fill its plugins with `scripts/build-unity-package.ps1`, then add it from disk in the
 Package Manager. See [its README](unity/com.csharpros2.core/README.md).
 
 ## Examples
