@@ -8,6 +8,11 @@
   <PropertyGroup Condition="'$(CsRos2StaticNative)' == 'true'">
     <DefineConstants>$(DefineConstants);CSROS2_STATIC_NATIVE</DefineConstants>
   </PropertyGroup>
+  <!-- iOS has no rcl: leave the RCL backend out, so IL2CPP does not reference its native symbols. -->
+  <ItemGroup Condition="'$(CsRos2StaticNative)' == 'true'">
+    <Compile Remove="Native/Rcl/**" />
+    <Compile Remove="Transport/Rcl*.cs" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CSharpROS2.Messages\CSharpROS2.Messages.csproj" />
     <InternalsVisibleTo Include="CSharpROS2.Tests" />

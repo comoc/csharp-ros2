@@ -8,7 +8,9 @@ using System.Threading.Tasks;
 using CSharpROS2.Internal;
 using CSharpROS2.Messages;
 using CSharpROS2.Native.Dds;
+#if !CSROS2_STATIC_NATIVE
 using CSharpROS2.Native.Rcl;
+#endif
 using CSharpROS2.Native.Zenoh;
 using CSharpROS2.Transport;
 
@@ -229,8 +231,10 @@ namespace CSharpROS2
                     return new ZenohTransportSession(new ZenohClient());
                 case TransportType.Dds:
                     return new DDSTransportSession(new DDSClient());
+#if !CSROS2_STATIC_NATIVE
                 case TransportType.Rcl:
                     return new RclTransportSession(new RclClient());
+#endif
                 default:
                     throw TransportException.UnsupportedFeature($"the {config.Type.DisplayName()} transport");
             }

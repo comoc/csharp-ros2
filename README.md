@@ -96,7 +96,8 @@ Other platforms:
 
 On iOS the native code is linked statically, so the managed side calls it through
 `DllImport("__Internal")`: build `src/CSharpROS2` with `-p:CsRos2StaticNative=true` for iOS (the
-Unity package ships that variant under `Plugins/iOS`). DDS multicast on iOS needs the app's local
+Unity package ships that variant under `Plugins/iOS`). That variant leaves out the RCL transport, which
+iOS does not have. DDS multicast on iOS needs the app's local
 network usage description (`NSLocalNetworkUsageDescription`) and the multicast networking
 entitlement (`com.apple.developer.networking.multicast`).
 
