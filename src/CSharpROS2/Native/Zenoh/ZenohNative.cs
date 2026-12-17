@@ -10,7 +10,12 @@ namespace CSharpROS2.Native.Zenoh
 {
     internal static unsafe class ZenohNative
     {
+#if CSROS2_STATIC_NATIVE
+        // Statically linked native code (iOS): IL2CPP resolves "__Internal" against the app binary.
+        internal const string LibraryName = "__Internal";
+#else
         internal const string LibraryName = "csros2_zenoh";
+#endif
 
         /// <summary><c>ZENOH_ERROR_SESSION_CLOSED</c>: the router connection is lost and the session closed.</summary>
         internal const sbyte ErrorSessionClosed = -2;

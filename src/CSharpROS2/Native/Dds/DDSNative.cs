@@ -10,7 +10,12 @@ namespace CSharpROS2.Native.Dds
 {
     internal static unsafe class DDSNative
     {
+#if CSROS2_STATIC_NATIVE
+        // Statically linked native code (iOS): IL2CPP resolves "__Internal" against the app binary.
+        internal const string LibraryName = "__Internal";
+#else
         internal const string LibraryName = "csros2_dds";
+#endif
 
         /// <summary><c>DDS_BRIDGE_GUID_SIZE</c>: 12-byte prefix + 4-byte entity id.</summary>
         internal const int GuidSize = 16;

@@ -4,6 +4,10 @@
     <RootNamespace>CSharpROS2</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <!-- iOS: -p:CsRos2StaticNative=true binds the native calls to "__Internal" (statically linked code). -->
+  <PropertyGroup Condition="'$(CsRos2StaticNative)' == 'true'">
+    <DefineConstants>$(DefineConstants);CSROS2_STATIC_NATIVE</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\CSharpROS2.Messages\CSharpROS2.Messages.csproj" />
     <InternalsVisibleTo Include="CSharpROS2.Tests" />

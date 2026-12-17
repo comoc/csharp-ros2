@@ -1,6 +1,7 @@
 # CSharpROS2
 
 [![Apple CI](https://img.shields.io/github/actions/workflow/status/comoc/csharp-ros2/native-macos.yml?branch=main&label=Apple)](https://github.com/comoc/csharp-ros2/actions/workflows/native-macos.yml)
+[![iOS CI](https://img.shields.io/github/actions/workflow/status/comoc/csharp-ros2/ci-ios.yml?branch=main&label=iOS)](https://github.com/comoc/csharp-ros2/actions/workflows/ci-ios.yml)
 [![Linux CI](https://img.shields.io/github/actions/workflow/status/comoc/csharp-ros2/ci-linux.yml?branch=main&label=Linux)](https://github.com/comoc/csharp-ros2/actions/workflows/ci-linux.yml)
 [![Windows CI](https://img.shields.io/github/actions/workflow/status/comoc/csharp-ros2/ci-windows.yml?branch=main&label=Windows)](https://github.com/comoc/csharp-ros2/actions/workflows/ci-windows.yml)
 [![Android CI](https://img.shields.io/github/actions/workflow/status/comoc/csharp-ros2/ci-android.yml?branch=main&label=Android)](https://github.com/comoc/csharp-ros2/actions/workflows/ci-android.yml)
@@ -8,7 +9,7 @@
 [![ROS 2](https://img.shields.io/badge/ROS%202-Humble%20%7C%20Jazzy%20%7C%20Kilted%20%7C%20Lyrical%20%7C%20Rolling-22314E.svg)](https://docs.ros.org)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-Standard%202.1%20%7C%20Unity%202021.3%2B-512BD4.svg?logo=dotnet)](https://learn.microsoft.com/dotnet/standard/net-standard)
-[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-blue.svg)](#build)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20iOS%20%7C%20Android-blue.svg)](#build)
 
 A ROS 2 client library for C# (.NET Standard 2.1), usable from Unity and WPF.
 It is a port of [swift-ros2](https://github.com/swift-ros2/swift-ros2): it talks to ROS 2 nodes
@@ -91,16 +92,23 @@ Other platforms:
 | Android arm64-v8a, x86_64 (API 28+) | `scripts/build-native-android.ps1` (Android NDK) | `native/build-android-<abi>/out/libcsros2_zenoh.so` | Zenoh (no DDS on Android, as in swift-ros2) |
 | macOS arm64 + x86_64 (11.0+) | `scripts/build-native-macos.sh` (on a Mac; CI: `.github/workflows/native-macos.yml`) | `native/build-macos/out/libcsros2_{zenoh,dds}.dylib` | Zenoh, DDS (CycloneDDS linked in) |
 
-iOS is not built yet.
+| iOS device arm64 (16.0+) | `scripts/build-native-ios.sh` (on a Mac; CI: `.github/workflows/ci-ios.yml`) | `native/build-ios/out/libcsros2_{zenoh,dds}.a` (static) | Zenoh, DDS (CycloneDDS merged in) |
+
+On iOS the native code is linked statically, so the managed side calls it through
+`DllImport("__Internal")`: build `src/CSharpROS2` with `-p:CsRos2StaticNative=true` for iOS (the
+Unity package ships that variant under `Plugins/iOS`). DDS multicast on iOS needs the app's local
+network usage description (`NSLocalNetworkUsageDescription`) and the multicast networking
+entitlement (`com.apple.developer.networking.multicast`).
 
 CI: Windows and Linux build the native libraries and run the test suites; Apple builds the macOS
-libraries and runs a DDS publish/subscribe check; Android builds and inspects the libraries (it does
-not run them on a device).
+libraries and runs a DDS publish/subscribe check; iOS builds the static libraries and links them
+into one iOS executable; Android builds and inspects the libraries. Nothing runs on an iOS or Android
+device.
 
 ## Unity
 
-`unity/com.csharpros2.core` is a Unity package (Unity 2021.3+; Windows x64, Linux x86_64, macOS
-and Android arm64-v8a / x86_64 native plugins). Fill its plugins with `scripts/build-unity-package.ps1`, then add it from disk in the
+`unity/com.csharpros2.core` is a Unity package (Unity 2021.3+; Windows x64, Linux x86_64, macOS,
+iOS and Android arm64-v8a / x86_64 native plugins). Fill its plugins with `scripts/build-unity-package.ps1`, then add it from disk in the
 Package Manager. See [its README](unity/com.csharpros2.core/README.md).
 
 ## Examples

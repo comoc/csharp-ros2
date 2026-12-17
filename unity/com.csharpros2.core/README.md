@@ -14,12 +14,18 @@ Native plugins, Unity 2021.3 or newer:
 | Windows x64 (Editor, player) | Zenoh, DDS |
 | Linux x86_64 (Editor, player) | Zenoh, DDS |
 | macOS arm64 + x86_64 (Editor, player) | Zenoh, DDS |
+| iOS device arm64 (16.0+, IL2CPP) | Zenoh, DDS |
 | Android arm64-v8a, x86_64 (API 28+) | Zenoh |
 
 Verified on Windows: 2022.3 (Editor, Mono player) and 6000.3 (Editor, IL2CPP player with managed
 stripping High). The Linux libraries were verified against ROS 2 Humble outside Unity, the macOS
-libraries with a DDS publish/subscribe run in CI outside Unity; the Android library is built but not
-yet run on a device. iOS is not built yet.
+libraries with a DDS publish/subscribe run in CI outside Unity; the iOS and Android libraries are built
+but not yet run on a device (iOS: the Xcode project export from Unity 6000.3 succeeds).
+
+iOS links the native code statically: `Plugins/iOS` holds a `CSharpROS2.dll` built to call it
+through `"__Internal"`, and the default `CSharpROS2.dll` is excluded from iOS. For DDS multicast the
+app needs `NSLocalNetworkUsageDescription` and the `com.apple.developer.networking.multicast`
+entitlement.
 
 ## Use
 

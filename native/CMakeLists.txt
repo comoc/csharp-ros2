@@ -7,6 +7,12 @@ project(csros2_native C)
 
 option(CSROS2_BUILD_ZENOH "Build csros2_zenoh (zenoh-pico + zenoh bridge)" ON)
 option(CSROS2_BUILD_DDS "Build csros2_dds (CycloneDDS bridge; needs CycloneDDS)" OFF)
+option(CSROS2_STATIC "Build csros2_zenoh and csros2_dds as static libraries (iOS)" OFF)
+if(CSROS2_STATIC)
+  set(CSROS2_LIBRARY_TYPE STATIC)
+else()
+  set(CSROS2_LIBRARY_TYPE SHARED)
+endif()
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -51,7 +57,7 @@ if(CSROS2_BUILD_ZENOH)
          ${ZP}/src/link/transport/serial/tty_posix.c)
   endif()
 
-  add_library(csros2_zenoh SHARED ${ZP_SOURCES} bridges/zenoh/zenoh_bridge.c)
+  add_library(csros2_zenoh ${CSROS2_LIBRARY_TYPE} ${ZP_SOURCES} bridges/zenoh/zenoh_bridge.c)
   target_include_directories(csros2_zenoh PRIVATE ${ZP}/include ${ZP}/src bridges/zenoh/include)
   target_compile_definitions(csros2_zenoh PRIVATE
       ${CSROS2_PLATFORM_DEFINE} Z_FEATURE_LINK_TCP=1 Z_FEATURE_LIVELINESS=1)
@@ -68,7 +74,7 @@ endif()
 
 if(CSROS2_BUILD_DDS)
   find_package(CycloneDDS REQUIRED)
-  add_library(csros2_dds SHARED
+  add_library(csros2_dds ${CSROS2_LIBRARY_TYPE}
       bridges/dds/dds_bridge.c bridges/dds/raw_cdr_sertype.c
       bridges/signalmask/signal_mask_scope.c)
   target_include_directories(csros2_dds PRIVATE bridges/dds/include bridges/signalmask/include)

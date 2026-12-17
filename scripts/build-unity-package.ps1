@@ -1,5 +1,5 @@
 # Fills unity/com.csharpros2.core/Plugins with the managed assemblies (netstandard2.1, Release) and the
-# native libraries already built under native/ (Windows x64; Linux x86_64, Android and macOS when built).
+# native libraries already built under native/ (Windows x64; Linux x86_64, Android, macOS and iOS when built).
 param([string]$Configuration = "Release")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -23,6 +23,13 @@ foreach ($n in $natives) {
     if (Test-Path $path) { Copy-Item $path (Join-Path $plugins "x86_64") }
     else { Write-Warning "missing $n (that transport will not load in Unity)" }
 }
+# iOS: CSharpROS2.dll bound to "__Internal" for the statically linked native code.
+$iosOut = Join-Path $root "src/CSharpROS2/bin/$Configuration/ios"
+dotnet build (Join-Path $root "src/CSharpROS2/CSharpROS2.csproj") -c $Configuration --nologo -v q `
+    -p:CsRos2StaticNative=true "-p:OutDir=$iosOut/" -p:IntermediateOutputPath=obj/$Configuration/ios/
+if ($LASTEXITCODE -ne 0) { throw "iOS build of CSharpROS2 failed" }
+Copy-Item (Join-Path $iosOut "CSharpROS2.dll") (Join-Path $plugins "iOS")
+
 # Other platforms, when built (scripts/build-native-linux.sh, scripts/build-native-android.ps1).
 $others = @(
     @("native/build-linux-x86_64/out/libcsros2_zenoh.so", "Linux/x86_64"),
@@ -30,7 +37,9 @@ $others = @(
     @("native/build-android-arm64-v8a/out/libcsros2_zenoh.so", "Android/arm64-v8a"),
     @("native/build-android-x86_64/out/libcsros2_zenoh.so", "Android/x86_64"),
     @("native/build-macos/out/libcsros2_zenoh.dylib", "macOS"),
-    @("native/build-macos/out/libcsros2_dds.dylib", "macOS")
+    @("native/build-macos/out/libcsros2_dds.dylib", "macOS"),
+    @("native/build-ios/out/libcsros2_zenoh.a", "iOS"),
+    @("native/build-ios/out/libcsros2_dds.a", "iOS")
 )
 foreach ($o in $others) {
     $path = Join-Path $root $o[0]

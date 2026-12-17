@@ -1,0 +1,36 @@
+name: ci-ios
+
+# Builds the static iOS device libraries and links both into one iOS executable with every object
+# loaded, so a duplicate or unresolved symbol fails the build. Nothing runs on a device.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build
+        run: bash scripts/build-native-ios.sh
+
+      - name: Link check
+        run: |
+          cd native/build-ios/out
+          for f in *.a; do echo "== $f"; lipo -info "$f"; done
+          echo 'int main(void) { return 0; }' > main.c
+          xcrun --sdk iphoneos clang -target arm64-apple-ios16.0 main.c -o linkcheck \
+            -Wl,-all_load libcsros2_zenoh.a libcsros2_dds.a
+          rm main.c linkcheck
+          echo "zenoh_ exports: $(nm -gU libcsros2_zenoh.a 2>/dev/null | grep -c ' T _zenoh_')"
+          echo "dds_bridge_ exports: $(nm -gU libcsros2_dds.a 2>/dev/null | grep -c ' T _dds_bridge_')"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: csharp-ros2-native-ios
+          path: native/build-ios/out/*.a

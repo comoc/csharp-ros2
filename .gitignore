@@ -11,3 +11,4 @@ unity/com.csharpros2.core/Plugins/*.xml
 unity/com.csharpros2.core/Plugins/x86_64/*.dll
 unity/com.csharpros2.core/Plugins/**/*.so
 unity/com.csharpros2.core/Plugins/**/*.dylib
+unity/com.csharpros2.core/Plugins/**/*.a
