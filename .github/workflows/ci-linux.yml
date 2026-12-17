@@ -1,0 +1,40 @@
+name: ci-linux
+
+# Builds the Linux native libraries (on Ubuntu 22.04, the glibc the release binaries target)
+# and runs the test suites against them.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build native libraries
+        run: bash scripts/build-native-linux.sh
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build
+        run: |
+          dotnet build tests/CSharpROS2.Messages.Tests
+          dotnet build tests/CSharpROS2.Tests
+          cp native/build-linux-x86_64/out/*.so tests/CSharpROS2.Tests/bin/Debug/net8.0/
+
+      - name: Test
+        run: |
+          dotnet test tests/CSharpROS2.Messages.Tests --no-build
+          dotnet test tests/CSharpROS2.Tests --no-build --blame-hang --blame-hang-timeout 5m
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: csharp-ros2-native-linux-x64
+          path: native/build-linux-x86_64/out/*.so

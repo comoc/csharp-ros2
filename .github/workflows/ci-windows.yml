@@ -1,0 +1,44 @@
+name: ci-windows
+
+# Builds the Windows native libraries (zenoh bridge with MSVC, CycloneDDS, DDS bridge with clang-cl)
+# and runs the test suites.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build native libraries
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          $install = "$PWD/native/build-cyclonedds/install"
+          cmake -S native -B native/build -A x64
+          cmake --build native/build --config Release
+          cmake -S native/vendor/cyclonedds -B native/build-cyclonedds -A x64 "-DCMAKE_INSTALL_PREFIX=$install" `
+            -DBUILD_IDLC=OFF -DBUILD_DDSPERF=OFF -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF `
+            -DENABLE_SSL=OFF -DENABLE_SECURITY=OFF -DENABLE_SHM=OFF
+          cmake --build native/build-cyclonedds --config Release --target install
+          cmake -S native -B native/build-dds -A x64 -T ClangCL -DCSROS2_BUILD_ZENOH=OFF -DCSROS2_BUILD_DDS=ON "-DCMAKE_PREFIX_PATH=$install"
+          cmake --build native/build-dds --config Release
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build
+        run: dotnet build CSharpROS2.slnx
+
+      - name: Test
+        run: |
+          dotnet test tests/CSharpROS2.Messages.Tests --no-build
+          dotnet test tests/CSharpROS2.Tests --no-build --blame-hang --blame-hang-timeout 5m

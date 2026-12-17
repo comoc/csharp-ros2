@@ -1,0 +1,48 @@
+name: ci-android
+
+# Builds libcsros2_zenoh.so for Android (arm64-v8a, x86_64) with the NDK and checks the result:
+# architecture, no dependencies beyond the platform libraries, 16 KB page alignment and the bridge
+# exports. Nothing runs on a device.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Build
+        shell: pwsh
+        run: ./scripts/build-native-android.ps1 -Ndk $env:ANDROID_NDK_LATEST_HOME
+
+      - name: Inspect
+        run: |
+          bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in arm64-v8a x86_64; do
+            f=native/build-android-$abi/out/libcsros2_zenoh.so
+            echo "== $abi"
+            "$bin/llvm-readelf" -h "$f" | grep Machine
+            needed=$("$bin/llvm-readelf" -d "$f" | grep NEEDED | grep -oE '\[[^]]+\]' | tr -d '[]' | sort | tr '\n' ' ')
+            echo "NEEDED: $needed"
+            for lib in $needed; do case $lib in libc.so|libm.so|libdl.so|liblog.so) ;; *) echo "unexpected dependency $lib"; exit 1;; esac; done
+            align=$("$bin/llvm-readelf" -l "$f" | awk '/LOAD/ {print $NF}' | sort -u)
+            echo "LOAD alignment: $align"
+            [ "$align" = "0x4000" ] || { echo "not 16 KB aligned"; exit 1; }
+            exports=$("$bin/llvm-nm" -D --defined-only "$f" | grep -c ' T zenoh_')
+            echo "zenoh_ exports: $exports"
+            [ "$exports" -ge 21 ] || exit 1
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: csharp-ros2-native-android
+          path: native/build-android-*/out/*.so
