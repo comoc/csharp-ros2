@@ -1,0 +1,8 @@
+# Test fixtures that tests compare byte-for-byte: keep LF on every checkout, so core.autocrlf=true
+# (the Windows default, also on GitHub's Windows runners) does not rewrite them.
+tests/CSharpROS2.Tests/Wire/Fixtures/** text eol=lf
+tests/CSharpROS2.TestFixtures/Generated/** text eol=lf
+tests/CSharpROS2.TestFixtures/FixtureIDL/** text eol=lf
+
+# CDR oracle corpus: raw bytes.
+*.cdr binary
